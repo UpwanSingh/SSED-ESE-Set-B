@@ -15,7 +15,7 @@ The original question paper is kept unchanged in [QUESTION-PAPER.md](QUESTION-PA
 the commands used and the verification evidence (screenshots in [`docs/screenshots`](docs/screenshots),
 command output in [`docs/evidence`](docs/evidence)).
 
-**Evidence checklist (PDF):** [docs/SSED_ESE_SetB_Evidence_Checklist_Upwan_Singh_202401100400200.pdf](docs/SSED_ESE_SetB_Evidence_Checklist_Upwan_Singh_202401100400200.pdf)
+**Evidence checklist (PDF):** [docs/Upwan_Singh_202401100400200_SSED_Evening_Set_B.pdf](docs/Upwan_Singh_202401100400200_SSED_Evening_Set_B.pdf)
 — all 33 checklist items, with the screenshots organised by item in [`screenshots/`](screenshots)
 (`Q1-Docker`, `Q1-Kubernetes`, `Q2-Prometheus`, `Q2-Grafana`, `Q2-Alerting`, `Submission`).
 
