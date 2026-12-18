@@ -5,19 +5,19 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  # Spring Boot backend: discover the endpoints (pods) behind the `backend` Service
+  # Spring Boot backend: discover the endpoint slices (pods) behind the `backend` Service
   # in the food-ordering namespace and scrape /actuator/prometheus on each pod.
   - job_name: food-ordering-backend
     metrics_path: /actuator/prometheus
     kubernetes_sd_configs:
-      - role: endpoints
+      - role: endpointslice
         namespaces:
           names: [food-ordering]
     relabel_configs:
       - source_labels: [__meta_kubernetes_service_name]
         regex: backend
         action: keep
-      - source_labels: [__meta_kubernetes_endpoint_port_name]
+      - source_labels: [__meta_kubernetes_endpointslice_port_name]
         regex: http
         action: keep
       - source_labels: [__meta_kubernetes_namespace]
