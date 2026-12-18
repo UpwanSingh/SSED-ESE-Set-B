@@ -129,10 +129,20 @@ curl -s -X POST -H 'Content-Type: application/json' \
 curl -s http://localhost:8081/api/orders
 ```
 
-Evidence: [`docs/evidence/q1-kubectl.txt`](docs/evidence/q1-kubectl.txt),
-[`docs/evidence/q1-api-tests.txt`](docs/evidence/q1-api-tests.txt) and the screenshots below.
+Results (full output in [`docs/evidence/q1-kubectl.txt`](docs/evidence/q1-kubectl.txt),
+[`docs/evidence/q1-api-tests.txt`](docs/evidence/q1-api-tests.txt),
+[`docs/evidence/q1-persistence.txt`](docs/evidence/q1-persistence.txt)):
 
-![Frontend](docs/screenshots/q1-frontend-order.png)
+* All 5 pods `Running` and `1/1 Ready` (2 backend, 2 frontend, 1 MySQL); Services `backend` and `mysql` are
+  ClusterIP, `frontend` is NodePort `80:30081`; `mysql-pvc` is `Bound` (1Gi, StorageClass `standard`).
+* `GET /api/menu` returns the 3 menu items; `POST /api/orders` returns **HTTP 200**
+  `{"message":"Demo order received","orderId":"FOOD-…","total":249}`; `GET /api/orders` reads the order back
+  from MySQL.
+* Backend environment shows `DB_HOST=mysql.food-ordering.svc.cluster.local` (Service DNS) and
+  `/actuator/health` reports `db: UP (MySQL)`.
+* **Persistence:** after `kubectl delete pod -l app=mysql`, the new MySQL pod still returns the same order.
+
+![Frontend: menu and recent orders read from MySQL](docs/screenshots/q1-frontend-order.png)
 
 ---
 
@@ -164,7 +174,7 @@ the pods behind the Service (rather than the Service's single virtual IP) gives 
 so counters are never mixed between pods.
 
 ```bash
-kubectl exec -n food-ordering deploy/backend -- wget -qO- localhost:8080/actuator/prometheus | grep http_server_requests | head
+kubectl exec -n food-ordering deploy/backend -c backend -- curl -s localhost:8080/actuator/prometheus | grep http_server_requests | head
 ```
 
 Target status: Prometheus → Status → Targets shows both backend pods **UP**
@@ -218,20 +228,60 @@ per minute). With no traffic `rate()` is 0, `histogram_quantile` returns NaN and
 is false; "No data" is mapped to OK. The queries are limited to `uri=~"/api/.*"` so Kubernetes probe calls
 (`/health`) and Prometheus scrapes (`/actuator/prometheus`) neither count as traffic nor dilute latency.
 
-**Controlled test:** `./scripts/generate-traffic.sh slow 420` calls `/api/test/slow?ms=1500` (~2 req/s,
-1.5 s each) for 7 minutes. p95 rises above 1 s within ~1–2 minutes, the rule goes **Pending**, and after
+**Controlled test:** `./scripts/generate-traffic.sh slow 480` calls `/api/test/slow?ms=1500` (3 parallel calls in a loop,
+~2 req/s, 1.5 s each) for 8 minutes. p95 rises above 1 s within ~1–2 minutes, the rule goes **Pending**, and after
 2 more minutes **Firing**. When the script stops, latency drops and the rule returns to **Normal**.
 External notification delivery is not configured (not required).
 
-### Part D — Evidence
+### Part D — Verification and evidence
 
-| Evidence | File |
+**Prometheus targets** — `food-ordering-backend (2/2 up)`, one target per backend pod, plus kube-state-metrics:
+
+![Prometheus targets](docs/screenshots/q2-prometheus-targets.png)
+
+**PromQL results** ([`docs/evidence/q2-promql.txt`](docs/evidence/q2-promql.txt)), during normal traffic plus
+simulated errors:
+
+| Query | Result | Interpretation |
+|---|---|---|
+| 1 Request rate | `1.37` req/s | ~0.58 req/s `/api/menu`, ~0.30 req/s `/api/orders`, plus probes/scrapes and test calls |
+| 2 p95 latency | `0.020` s (20 ms) | 95 % of requests finished within 20 ms — healthy |
+| 3 5xx rate | `0.29` errors/s | all from the controlled `/api/test/error` endpoint (`status="500"`) |
+
+![Query 1](docs/screenshots/q2-promql-1-request-rate.png)
+![Query 2 — p95 rises above 1 s during the slow-traffic test](docs/screenshots/q2-promql-2-p95-latency.png)
+![Query 3](docs/screenshots/q2-promql-3-5xx-rate.png)
+
+**Grafana dashboard** with data in every panel:
+
+![Grafana dashboard](docs/screenshots/q2-grafana-dashboard.png)
+
+**Alert rule** — configuration and live evaluation (A = p95, B = traffic, C = condition):
+
+![Alert rule configuration](docs/screenshots/q2-alert-rule-config.png)
+
+Alert state timeline during the controlled test ([`docs/evidence/q2-alert-state.txt`](docs/evidence/q2-alert-state.txt)):
+
+| Time | State | p95 of `/api/*` |
+|---|---|---|
+| 14:55:13 | slow traffic started (`generate-traffic.sh slow`) | — |
+| 14:55:56 | Normal (inactive) | 1.64 s (condition true, waiting for next evaluation) |
+| 14:56:12 | **Pending** | 1.68 s |
+| 14:58:22 | **Firing** (2 min after Pending = `for: 2m`) | 1.73 s |
+
+| Normal | Pending | Firing |
+|---|---|---|
+| ![](docs/screenshots/q2-alert-normal.png) | ![](docs/screenshots/q2-alert-pending.png) | ![](docs/screenshots/q2-alert-firing.png) |
+
+**Exports**
+
+| File | Content |
 |---|---|
-| Metrics endpoint output | `docs/evidence/q2-actuator-prometheus.txt` |
-| Prometheus targets UP | `docs/screenshots/q2-prometheus-targets.png` |
-| PromQL query results | `docs/screenshots/q2-promql-*.png`, `docs/evidence/q2-promql.txt` |
-| Dashboard with data | `docs/screenshots/q2-grafana-dashboard.png` |
-| Alert rule (Normal / Pending / Firing) | `docs/screenshots/q2-alert-*.png`, `docs/evidence/q2-alert-state.txt` |
+| [`monitoring/grafana/food-ordering-dashboard.json`](monitoring/grafana/food-ordering-dashboard.json) | dashboard JSON (provisioned) |
+| [`docs/exports/grafana-dashboard-food-ordering-application-performance.json`](docs/exports/grafana-dashboard-food-ordering-application-performance.json) | dashboard JSON exported from the running Grafana API |
+| [`docs/exports/grafana-alert-rule-export.yaml`](docs/exports/grafana-alert-rule-export.yaml) | alert rule exported from the running Grafana |
+| [`docs/exports/prometheus-running-config.yaml`](docs/exports/prometheus-running-config.yaml) | configuration loaded by the running Prometheus |
+| [`docs/evidence/q2-actuator-prometheus.txt`](docs/evidence/q2-actuator-prometheus.txt) | `/actuator/prometheus` and `/actuator/health` output from a backend pod |
 
 ---
 
@@ -244,7 +294,7 @@ kubectl apply -k monitoring/
 kubectl get pods -n food-ordering -w            # wait for Running/Ready
 ./scripts/port-forward.sh                       # in a separate terminal
 ./scripts/generate-traffic.sh normal 300        # fills the dashboard
-./scripts/generate-traffic.sh slow 420          # triggers the latency alert
+./scripts/generate-traffic.sh slow 480          # triggers the latency alert
 ```
 
 Clean up:

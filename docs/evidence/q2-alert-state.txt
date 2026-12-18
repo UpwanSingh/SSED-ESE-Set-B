@@ -1,0 +1,11 @@
+# Alert state timeline during controlled slow-traffic test (scripts/generate-traffic.sh slow), started 14:55:13
+14:55:56  state=inactive  p95_api_latency=1.6449642999141787s
+14:56:12  state=pending  p95_api_latency=1.68180541897064s
+14:56:36  state=pending  p95_api_latency=1.6992253366642454s
+14:56:51  state=pending  p95_api_latency=1.708520941739757s
+14:57:06  state=pending  p95_api_latency=1.7144787086925586s
+14:57:22  state=pending  p95_api_latency=1.7195434478316127s
+14:57:37  state=pending  p95_api_latency=1.7236007343317539s
+14:57:52  state=pending  p95_api_latency=1.7266553003662664s
+14:58:07  state=pending  p95_api_latency=1.728930021405552s
+14:58:22  state=firing  p95_api_latency=1.731209354398564s
