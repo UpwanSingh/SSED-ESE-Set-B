@@ -9,7 +9,7 @@
 | Cluster used | Docker Desktop Kubernetes (kind provisioner, v1.36, arm64), default StorageClass `standard` |
 | Application URL | http://localhost:8081 (port-forward) — NodePort `30081` — Ingress host `food.local` |
 | Prometheus | http://localhost:9091 (port-forward) — NodePort `30091` |
-| Grafana | http://localhost:3001 (port-forward) — NodePort `30031` — user `admin` / `admin123` |
+| Grafana | http://localhost:3031 (port-forward) — NodePort `30031` — user `admin` / `admin123` |
 
 The original question paper is kept unchanged in [QUESTION-PAPER.md](QUESTION-PAPER.md). This file documents the solution,
 the commands used and the verification evidence (screenshots in [`docs/screenshots`](docs/screenshots),
@@ -142,7 +142,7 @@ Everything is deployed into a separate namespace `food-monitoring` with one comm
 
 ```bash
 kubectl apply -k monitoring/
-./scripts/port-forward.sh          # frontend :8081, Prometheus :9091, Grafana :3001
+./scripts/port-forward.sh          # frontend :8081, Prometheus :9091, Grafana :3031
 ```
 
 | Component | Details |
