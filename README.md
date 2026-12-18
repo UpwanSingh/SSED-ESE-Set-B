@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Student | _Name_ — _University roll number_ |
+| Student | **Upwan Singh** — University roll number **202401100400200** |
 | GitHub fork | https://github.com/UpwanSingh/SSED-ESE-Set-B |
 | Backend image | [`upwan/food-ordering-backend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-backend) |
 | Frontend image | [`upwan/food-ordering-frontend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-frontend) |
@@ -259,6 +259,8 @@ simulated errors:
 **Alert rule** — configuration and live evaluation (A = p95, B = traffic, C = condition):
 
 ![Alert rule configuration](docs/screenshots/q2-alert-rule-config.png)
+
+Times below are IST (UTC+5:30); Prometheus graph axes are in UTC (e.g. 09:26 UTC = 14:56 IST).
 
 Alert state timeline during the controlled test ([`docs/evidence/q2-alert-state.txt`](docs/evidence/q2-alert-state.txt)):
 
