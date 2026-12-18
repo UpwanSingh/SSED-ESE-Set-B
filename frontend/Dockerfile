@@ -1,5 +1,6 @@
 # ---------- Stage 1: build the Angular app with Node ----------
-FROM node:20-alpine AS build
+# Build stage runs on the build machine's native platform (static files are platform independent)
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 # npm ci when a lock file is committed, otherwise npm install

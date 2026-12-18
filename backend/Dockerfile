@@ -1,5 +1,6 @@
 # ---------- Stage 1: build the Spring Boot jar with Maven ----------
-FROM maven:3.9-eclipse-temurin-17 AS build
+# Build stage runs on the build machine's native platform (the jar is platform independent)
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 # Download dependencies first so this layer is cached between source changes
 COPY pom.xml .

@@ -4,8 +4,8 @@
 |---|---|
 | Student | **Upwan Singh** — University roll number **202401100400200** |
 | GitHub fork | https://github.com/UpwanSingh/SSED-ESE-Set-B |
-| Backend image | [`upwan/food-ordering-backend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-backend) |
-| Frontend image | [`upwan/food-ordering-frontend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-frontend) |
+| Backend image | [`upwan/food-ordering-backend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-backend) (linux/amd64 + linux/arm64) |
+| Frontend image | [`upwan/food-ordering-frontend:1.0.0`](https://hub.docker.com/r/upwan/food-ordering-frontend) (linux/amd64 + linux/arm64) |
 | Cluster used | Docker Desktop Kubernetes (kind provisioner, v1.36, arm64), default StorageClass `standard` |
 | Application URL | http://localhost:8081 (port-forward) — NodePort `30081` — Ingress host `food.local` |
 | Prometheus | http://localhost:9091 (port-forward) — NodePort `30091` |
@@ -54,14 +54,20 @@ The backend reads its MySQL connection **only from environment variables**
 | `DB_PASSWORD` | Secret `mysql-secret` (`MYSQL_PASSWORD`) | — |
 | `SERVER_PORT` | ConfigMap | `8080` |
 
-Build, tag and push:
+Build, tag and push. The images are **multi-architecture** (`linux/amd64` for Intel/AMD and `linux/arm64`
+for Apple Silicon/ARM), so they run on any cluster. The build stages use `FROM --platform=$BUILDPLATFORM`
+because the jar and the Angular static files are platform independent; only the small runtime stage is
+built per platform.
 
 ```bash
 docker login -u upwan
-docker build -t upwan/food-ordering-backend:1.0.0  -t upwan/food-ordering-backend:latest  backend
-docker build -t upwan/food-ordering-frontend:1.0.0 -t upwan/food-ordering-frontend:latest frontend
-docker push upwan/food-ordering-backend:1.0.0  && docker push upwan/food-ordering-backend:latest
-docker push upwan/food-ordering-frontend:1.0.0 && docker push upwan/food-ordering-frontend:latest
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t upwan/food-ordering-backend:1.0.0  -t upwan/food-ordering-backend:latest  --push backend
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t upwan/food-ordering-frontend:1.0.0 -t upwan/food-ordering-frontend:latest --push frontend
+
+# single-platform alternative (current machine only):
+# docker build -t upwan/food-ordering-backend:1.0.0 backend && docker push upwan/food-ordering-backend:1.0.0
 ```
 
 Source-code changes made to the starter (allowed by instruction 7):
